@@ -1,0 +1,41 @@
+{
+  "harness_version": "0.1.0",
+  "span_set_id": "10441e1475fa",
+  "model_run_id": "baton_v2_adapter__baton_v2",
+  "dataset": {
+    "path": "livekit/eot-bench-data",
+    "split": "validation",
+    "min_silence_span": 0.1,
+    "language": "ko"
+  },
+  "load_dataset": {
+    "path": "livekit/eot-bench-data",
+    "name": "ko",
+    "split": "validation"
+  },
+  "path": "livekit/eot-bench-data",
+  "name": "ko",
+  "repo_id": "livekit/eot-bench-data",
+  "subset": "ko",
+  "split": "validation",
+  "language": "ko",
+  "min_silence_span": 0.1,
+  "adapter_id": "joinin/baton-v2",
+  "adapter": "eot_harness.baton_adapter:BatonV2Adapter",
+  "streaming": true,
+  "inference_interval": 0.1,
+  "concurrency": 8,
+  "n_dataset_rows": 377,
+  "n_scored_turns": 377,
+  "n_skipped_turns": 0,
+  "n_rows": 7171,
+  "n_spans": 841,
+  "n_event_rows": 35572,
+  "total_audio_sec": 3576.0078749999975,
+  "wall_clock_sec": 971.188440242001,
+  "audio_x_realtime": 3.6820947684559826,
+  "skip_errors": false,
+  "model": "baton-v2",
+  "display_name": "JoinIn AI Baton v2",
+  "score_point": 0.2
+}
