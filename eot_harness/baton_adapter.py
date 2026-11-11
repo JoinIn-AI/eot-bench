@@ -36,6 +36,8 @@ from .streaming_stt import (
 
 DEFAULT_BASE_URL = "https://baton.joinin.ai"
 TURN_PATH = "/v1/turn"
+# The URL selects the model: one stateless whole-turn endpoint per Baton version.
+TURN_PATHS = {"baton-v1": "/v1/turn", "baton-v2": "/v2/turn"}
 DEFAULT_CONCURRENCY = 8
 
 # 429 / 503: the server is busy or scaling, not broken. Always worth waiting for.
@@ -64,6 +66,9 @@ class BatonAdapter:
         api_key: str | None = None,
         base_url: str | None = None,
         model: str = "baton-v1",
+        # Override the endpoint path (default: TURN_PATHS[model], else BATON_TURN_PATH,
+        # else /v1/turn), e.g. to point a run at a staging deployment's route.
+        turn_path: str | None = None,
         concurrency: int = DEFAULT_CONCURRENCY,
         # A cold instance can take minutes to become ready, so a request arriving
         # during a scale-up may wait. Retrying past that keeps a warm-up blip from
@@ -88,6 +93,10 @@ class BatonAdapter:
         self._api_key = api_key
         self._base_url = (base_url or os.environ.get("BATON_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
         self.model = model
+        path = turn_path or os.environ.get("BATON_TURN_PATH") or TURN_PATHS.get(model, TURN_PATH)
+        if not path.startswith("/"):
+            raise ValueError("turn_path must start with '/'")
+        self.turn_path = path
         self.concurrency = int(concurrency)
         self.max_retries = int(max_retries)
         self.retry_backoff = float(retry_backoff)
@@ -167,7 +176,7 @@ class BatonAdapter:
         inference_interval: float,
     ) -> list[dict[str, Any]]:
         aiohttp = _import_aiohttp()
-        url = f"{self._base_url}{TURN_PATH}"
+        url = f"{self._base_url}{self.turn_path}"
         payload = {
             "audio_pcm16_b64": base64.b64encode(pcm_bytes).decode("ascii"),
             "messages": messages,
@@ -190,6 +199,20 @@ class BatonAdapter:
             for e in body["events"]
             if isinstance(e, dict) and e.get("timestamp") is not None and e.get("p_eot") is not None
         ]
+
+
+class BatonV2Adapter(BatonAdapter):
+    """Baton v2: the same stateless whole-turn call, at ``POST /v2/turn``.
+
+    v2 scores with a new text model (better at numbers, lists and dictation) and fusion
+    constants tuned for it, and ignores the text until the turn has a user word. Same
+    request, same key, same retries; only the path and the model id differ.
+    """
+
+    display_name = "JoinIn AI Baton v2"
+
+    def __init__(self, *, model: str = "baton-v2", **kw: Any) -> None:
+        super().__init__(model=model, **kw)
 
 
 def _import_aiohttp():

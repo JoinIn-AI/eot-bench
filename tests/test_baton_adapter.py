@@ -308,3 +308,39 @@ def test_concurrency_is_exposed_to_the_harness():
         BatonAdapter(concurrency=0)
     with pytest.raises(ValueError):
         BatonAdapter(timeout=0)
+
+
+# ---- v2: the same call at /v2/turn ------------------------------------------
+
+def test_v1_still_posts_to_v1_turn(monkeypatch):
+    monkeypatch.delenv("BATON_TURN_PATH", raising=False)
+    monkeypatch.setenv("BATON_API_KEY", "k")
+    http = _install(monkeypatch, FakeHTTP())
+    _run(BatonAdapter(base_url="https://b.example"), _row())
+    assert http.url == "https://b.example/v1/turn"
+
+
+def test_v2_adapter_posts_to_v2_turn_with_the_same_payload(monkeypatch):
+    from eot_harness.baton_adapter import BatonV2Adapter
+    monkeypatch.delenv("BATON_TURN_PATH", raising=False)
+    monkeypatch.setenv("BATON_API_KEY", "k")
+    http = _install(monkeypatch, FakeHTTP())
+    a = BatonV2Adapter(base_url="https://b.example")
+    _run(a, _row())
+    assert http.url == "https://b.example/v2/turn"
+    assert a.adapter_id == "joinin/baton-v2"
+    assert BatonV2Adapter.display_name == "JoinIn AI Baton v2"
+    assert set(http.payload) == {"audio_pcm16_b64", "messages", "inference_interval", "sample_rate"}
+    assert "leaked" not in str(http.payload), "the turn's own words are never sent"
+    assert http.headers == {"X-API-Key": "k"}
+
+
+def test_turn_path_can_be_overridden(monkeypatch):
+    monkeypatch.setenv("BATON_API_KEY", "k")
+    http = _install(monkeypatch, FakeHTTP())
+    _run(BatonAdapter(base_url="https://b.example", turn_path="/staging/turn"), _row())
+    assert http.url == "https://b.example/staging/turn"
+    monkeypatch.setenv("BATON_TURN_PATH", "/v2/turn")
+    assert BatonAdapter().turn_path == "/v2/turn"
+    with pytest.raises(ValueError):
+        BatonAdapter(turn_path="v2/turn")

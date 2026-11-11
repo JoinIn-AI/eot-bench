@@ -620,6 +620,7 @@ Built-in adapter examples:
 - `eot_harness.openai_realtime_adapter:OpenAIRealtime2Adapter`
 - `eot_harness.gradium_adapter:GradiumStreamingAdapter`
 - `eot_harness.baton_adapter:BatonAdapter`
+- `eot_harness.baton_adapter:BatonV2Adapter`
 
 Streaming STT adapters produce `p_eot` from the provider's native endpointing
 surface. Deepgram Flux and AssemblyAI expose confidence-style scores. Soniox,
@@ -648,6 +649,12 @@ judgement, and receives the full `p_eot` grid for the turn in one response.
 Scores are read at the 0.2s silence point, the same basis as the LiveKit and
 SmartTurn adapters. It requires `BATON_API_KEY` and targets
 `https://baton.joinin.ai` by default; set `BATON_BASE_URL` to override.
+
+`BatonV2Adapter` is the same client for Baton v2: one stateless
+`POST /v2/turn` per turn, with the same request, key and retries. v2 scores
+with a new text model and fusion constants tuned for it, and ignores the text
+until the turn has a user word. Its adapter ID is `joinin/baton-v2`. Set
+`BATON_TURN_PATH` (or `turn_path=`) to point either adapter at another route.
 
 `LiveKitTurnDetectorAdapter` is a streaming adapter that scores each turn
 with the LiveKit Turn Detector v1 (`turn-detector-v1`) cloud model over the
